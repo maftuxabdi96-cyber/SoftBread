@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6C63FF" />
+  <meta name="description" content="Customer Management Platform — Modern, fast, and intuitive" />
+  <title>Platform — Customer Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <span class="status-time" id="statusTime">12:00</span>
+      <div class="status-icons">
+        <span class="material-icons-round" style="font-size:15px">signal_cellular_alt</span>
+        <span class="material-icons-round" style="font-size:15px">wifi</span>
+        <span class="material-icons-round" style="font-size:15px">battery_full</span>
+      </div>
+    </div>
+
+    <!-- ========== HOME SCREEN ========== -->
+    <section class="screen active" id="screenHome">
+      <header class="screen-header">
+        <h1 class="screen-title">Customers</h1>
+        <button class="icon-btn" id="homeMenuBtn"><span class="material-icons-round">more_vert</span></button>
+      </header>
+      <div class="search-bar" id="homeSearchBar">
+        <span class="material-icons-round search-icon">search</span>
+        <input type="text" placeholder="Search customers..." id="homeSearch" autocomplete="off" />
+        <span class="material-icons-round search-clear hidden" id="homeSearchClear">close</span>
+      </div>
+      <div class="screen-content" id="homeList">
+        <!-- Customer cards injected by JS -->
+      </div>
+      <div class="empty-state hidden" id="homeEmpty">
+        <span class="material-icons-round empty-icon">person_search</span>
+        <p>No customers found</p>
+      </div>
+    </section>
+
+    <!-- ========== LIST SCREEN ========== -->
+    <section class="screen" id="screenList">
+      <header class="screen-header">
+        <h1 class="screen-title">Records</h1>
+      </header>
+      <div class="screen-content">
+        <div class="segment-tabs">
+          <button class="seg-tab active" data-seg="hore">Galin Hore</button>
+          <button class="seg-tab" data-seg="danbe">Galin Danbe</button>
+        </div>
+        <div class="segment-panel active" id="panelHore">
+          <!-- Cards injected -->
+        </div>
+        <div class="segment-panel" id="panelDanbe">
+          <!-- Cards injected -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== ADD SCREEN ========== -->
+    <section class="screen" id="screenAdd">
+      <header class="screen-header">
+        <h1 class="screen-title">Add Customer</h1>
+      </header>
+      <div class="screen-content">
+        <form id="addForm" class="form-card" autocomplete="off">
+          <div class="input-group">
+            <label for="addName">Customer Name</label>
+            <div class="input-wrap">
+              <span class="material-icons-round input-icon">person</span>
+              <input type="text" id="addName" placeholder="Enter full name" required />
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="addXaafada">Xaafada</label>
+            <div class="input-wrap">
+              <span class="material-icons-round input-icon">location_on</span>
+              <input type="text" id="addXaafada" placeholder="Enter xaafada" required />
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="addTell">Tell (Phone)</label>
+            <div class="input-wrap">
+              <span class="material-icons-round input-icon">phone</span>
+              <input type="tel" id="addTell" placeholder="Enter phone number" required />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary" id="addSaveBtn">
+            <span class="material-icons-round">save</span>
+            Save Customer
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========== DATA SCREEN ========== -->
+    <section class="screen" id="screenData">
+      <header class="screen-header">
+        <h1 class="screen-title">Data</h1>
+      </header>
+      <div class="screen-content" id="dataList">
+        <!-- Date cards injected -->
+      </div>
+      <div class="empty-state hidden" id="dataEmpty">
+        <span class="material-icons-round empty-icon">event_busy</span>
+        <p>No records yet</p>
+      </div>
+    </section>
+
+    <!-- ========== PROFILE SCREEN ========== -->
+    <section class="screen" id="screenProfile">
+      <header class="screen-header">
+        <h1 class="screen-title">Profile</h1>
+      </header>
+      <div class="screen-content profile-content">
+        <div class="profile-hero">
+          <div class="avatar-ring">
+            <div class="avatar" id="profileAvatar">
+              <span class="material-icons-round">person</span>
+            </div>
+          </div>
+          <h2 class="profile-name" id="profileName">Maftux Abdirashiid</h2>
+          <p class="profile-role">Administrator</p>
+        </div>
+        <div class="profile-cards">
+          <div class="settings-card">
+            <div class="setting-row">
+              <div class="setting-left">
+                <span class="material-icons-round setting-icon">dark_mode</span>
+                <span>Dark Mode</span>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="darkToggle" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="setting-row clickable" id="editProfileBtn">
+              <div class="setting-left">
+                <span class="material-icons-round setting-icon">edit</span>
+                <span>Edit Profile</span>
+              </div>
+              <span class="material-icons-round">chevron_right</span>
+            </div>
+            <div class="setting-row clickable" id="notifBtn">
+              <div class="setting-left">
+                <span class="material-icons-round setting-icon">notifications</span>
+                <span>Notifications</span>
+              </div>
+              <span class="material-icons-round">chevron_right</span>
+            </div>
+            <div class="setting-row clickable" id="langBtn">
+              <div class="setting-left">
+                <span class="material-icons-round setting-icon">language</span>
+                <span>Language</span>
+              </div>
+              <span class="material-icons-round">chevron_right</span>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="setting-row clickable" id="aboutBtn">
+              <div class="setting-left">
+                <span class="material-icons-round setting-icon">info</span>
+                <span>About</span>
+              </div>
+              <span class="material-icons-round">chevron_right</span>
+            </div>
+          </div>
+        </div>
+        <p class="version-text">Platform v1.0.0</p>
+      </div>
+    </section>
+
+    <!-- ========== BOTTOM NAV ========== -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-tab="Home">
+        <span class="material-icons-round nav-icon">home</span>
+        <span class="nav-label">Home</span>
+        <span class="nav-indicator"></span>
+      </button>
+      <button class="nav-item" data-tab="List">
+        <span class="material-icons-round nav-icon">list_alt</span>
+        <span class="nav-label">List</span>
+        <span class="nav-indicator"></span>
+      </button>
+      <button class="nav-item add-tab" data-tab="Add">
+        <div class="add-btn-wrap">
+          <span class="material-icons-round">add</span>
+        </div>
+        <span class="nav-label">Add</span>
+      </button>
+      <button class="nav-item" data-tab="Data">
+        <span class="material-icons-round nav-icon">analytics</span>
+        <span class="nav-label">Data</span>
+        <span class="nav-indicator"></span>
+      </button>
+      <button class="nav-item" data-tab="Profile">
+        <span class="material-icons-round nav-icon">account_circle</span>
+        <span class="nav-label">Profile</span>
+        <span class="nav-indicator"></span>
+      </button>
+    </nav>
+
+    <!-- ========== MODALS / OVERLAYS ========== -->
+
+    <!-- Customer Detail Modal -->
+    <div class="modal-overlay" id="customerDetailModal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h2 id="detailName">Customer</h2>
+          <button class="icon-btn modal-close" id="detailClose"><span class="material-icons-round">close</span></button>
+        </div>
+        <div class="modal-body">
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Galin Hore</span>
+              <span class="detail-value" id="detailHore">$0.00</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Galin Danbe</span>
+              <span class="detail-value" id="detailDanbe">$0.00</span>
+            </div>
+            <div class="detail-item highlight">
+              <span class="detail-label">Total</span>
+              <span class="detail-value" id="detailTotal">$0.00</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Date</span>
+              <span class="detail-value" id="detailDate">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Celis</span>
+              <span class="detail-value" id="detailCelis">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Xaafada</span>
+              <span class="detail-value" id="detailXaafada">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Tell</span>
+              <span class="detail-value" id="detailTell">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Entry Form Modal (for List tab) -->
+    <div class="modal-overlay" id="entryFormModal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h2 id="entryFormTitle">New Entry</h2>
+          <button class="icon-btn modal-close" id="entryFormClose"><span class="material-icons-round">close</span></button>
+        </div>
+        <div class="modal-body">
+          <form id="entryForm" autocomplete="off">
+            <input type="hidden" id="entryCustomerId" />
+            <input type="hidden" id="entryType" />
+            <div class="input-group">
+              <label for="entryAmount">Amount</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">attach_money</span>
+                <input type="number" id="entryAmount" placeholder="0.00" step="0.01" required />
+              </div>
+            </div>
+            <div class="input-group">
+              <label for="entryCelis">Celis</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">description</span>
+                <input type="text" id="entryCelis" placeholder="Enter celis" required />
+              </div>
+            </div>
+            <div class="input-group">
+              <label for="entryDate">Date</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">event</span>
+                <input type="date" id="entryDate" required />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">
+              <span class="material-icons-round">check</span>
+              Save Entry
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Date Detail Modal (for Data tab) -->
+    <div class="modal-overlay" id="dateDetailModal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h2 id="dateDetailTitle">Date</h2>
+          <button class="icon-btn modal-close" id="dateDetailClose"><span class="material-icons-round">close</span></button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-outline" id="datePrintBtn"><span class="material-icons-round">print</span> Print</button>
+        </div>
+        <div class="modal-body" id="dateDetailBody">
+          <!-- Customers for that date -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Success Toast -->
+    <div class="toast" id="toast">
+      <span class="material-icons-round toast-icon">check_circle</span>
+      <span class="toast-msg" id="toastMsg">Saved successfully!</span>
+    </div>
+
+    <!-- FAB ripple effect element -->
+    <div class="ripple-overlay" id="ripple"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
