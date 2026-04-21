@@ -12,17 +12,28 @@ const Store = {
     localStorage.setItem('platform_entries', JSON.stringify(this.entries));
   },
 
-  addCustomer(name, xaafada, tell) {
+  addCustomer(name, xaafada, tell, type) {
     const customer = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name,
       xaafada,
       tell,
+      type: type || 'Dhadheer',
       createdAt: new Date().toISOString()
     };
     this.customers.push(customer);
     this.save();
     return customer;
+  },
+
+  updateCustomer(id, data) {
+    const index = this.customers.findIndex(c => c.id === id);
+    if (index !== -1) {
+      this.customers[index] = { ...this.customers[index], ...data };
+      this.save();
+      return this.customers[index];
+    }
+    return null;
   },
 
   addEntry(customerId, type, amount, celis, date) {
@@ -87,11 +98,9 @@ const Store = {
   },
 
   getCustomersWithType(type) {
-    const ids = [...new Set(this.entries.filter(e => e.type === type).map(e => e.customerId))];
-    return ids.map(id => {
-      const c = this.getCustomerById(id);
+    return this.customers.map(c => {
       const total = this.entries
-        .filter(e => e.customerId === id && e.type === type)
+        .filter(e => e.customerId === c.id && e.type === type)
         .reduce((s, e) => s + e.amount, 0);
       return { ...c, total };
     });
@@ -110,22 +119,25 @@ if (Store.customers.length === 0) {
     { name: 'Cismaan Daahir', xaafada: 'Shibis', tell: '0616543210' },
     { name: 'Amina Jaamac', xaafada: 'Xamar Jabjab', tell: '0617654321' },
   ];
-  demoCustomers.forEach(c => Store.addCustomer(c.name, c.xaafada, c.tell));
+  demoCustomers.forEach((c, i) => {
+    const types = ['Dhadheer', 'Kuruus', 'Saanjad'];
+    Store.addCustomer(c.name, c.xaafada, c.tell, types[i % 3]);
+  });
 
   // Add some demo entries
   const today = new Date().toISOString().split('T')[0];
   const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
   const twoDaysAgo = new Date(Date.now() - 172800000).toISOString().split('T')[0];
 
-  Store.addEntry(Store.customers[0].id, 'hore', 150.00, 'Lacag bixin', today);
-  Store.addEntry(Store.customers[0].id, 'danbe', 75.50, 'Deyn', today);
-  Store.addEntry(Store.customers[1].id, 'hore', 200.00, 'Iib', today);
-  Store.addEntry(Store.customers[2].id, 'danbe', 350.00, 'Mushaar', yesterday);
-  Store.addEntry(Store.customers[3].id, 'hore', 100.00, 'Lacag bixin', yesterday);
-  Store.addEntry(Store.customers[4].id, 'hore', 420.00, 'Ganaax', twoDaysAgo);
-  Store.addEntry(Store.customers[5].id, 'danbe', 260.00, 'Deyn', twoDaysAgo);
-  Store.addEntry(Store.customers[6].id, 'hore', 180.00, 'Iib', today);
-  Store.addEntry(Store.customers[7].id, 'danbe', 90.00, 'Lacag bixin', yesterday);
+  Store.addEntry(Store.customers[0].id, 'hore', 150, 1001, today);
+  Store.addEntry(Store.customers[0].id, 'danbe', 75, 1002, today);
+  Store.addEntry(Store.customers[1].id, 'hore', 200, 1003, today);
+  Store.addEntry(Store.customers[2].id, 'danbe', 350, 1004, yesterday);
+  Store.addEntry(Store.customers[3].id, 'hore', 100, 1005, yesterday);
+  Store.addEntry(Store.customers[4].id, 'hore', 420, 1006, twoDaysAgo);
+  Store.addEntry(Store.customers[5].id, 'danbe', 260, 1007, twoDaysAgo);
+  Store.addEntry(Store.customers[6].id, 'hore', 180, 1008, today);
+  Store.addEntry(Store.customers[7].id, 'danbe', 90, 1009, yesterday);
 }
 
 // ── Utility Helpers ────────────────────────────────────
@@ -137,7 +149,7 @@ function getInitials(name) {
 }
 
 function formatMoney(n) {
-  return '$' + parseFloat(n).toFixed(2);
+  return Math.round(parseFloat(n)).toLocaleString();
 }
 
 function formatDate(dateStr) {
@@ -203,28 +215,44 @@ $$('.nav-item').forEach(btn => {
 function renderHome(filter = '') {
   const list = $('#homeList');
   const empty = $('#homeEmpty');
-  let customers = Store.customers;
+  const today = new Date().toISOString().split('T')[0];
+  
+  let displayCustomers = Store.getCustomersForDate(today);
 
   if (filter) {
-    customers = customers.filter(c =>
+    displayCustomers = displayCustomers.filter(c =>
       c.name.toLowerCase().includes(filter.toLowerCase())
     );
   }
 
-  if (customers.length === 0) {
+  if (displayCustomers.length === 0) {
     list.innerHTML = '';
+    empty.querySelector('p').textContent = filter ? 'No matches found' : 'No activity today';
     empty.classList.remove('hidden');
     return;
   }
   empty.classList.add('hidden');
 
-  list.innerHTML = customers.map((c, i) => `
+  list.innerHTML = displayCustomers.map((c, i) => {
+    const totalCelis = c.entries.reduce((sum, e) => sum + Number(e.celis || 0), 0);
+    const latestEntry = [...c.entries].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+    const timeStr = latestEntry && latestEntry.createdAt ? new Date(latestEntry.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+
+    return `
     <div class="customer-card" data-id="${c.id}" style="animation-delay:${i * 40}ms">
       <div class="card-avatar">${getInitials(c.name)}</div>
-      <span class="card-name">${c.name}</span>
+      <div style="flex:1">
+        <div class="card-name">${c.name}</div>
+        <div style="font-size:13px; color:var(--text-tertiary); margin-top:4px; display:flex; flex-wrap:wrap; gap:10px;">
+          <span><strong>Total:</strong> $${formatMoney(c.total)}</span>
+          <span>Celis: ${totalCelis}</span>
+          <span>${timeStr}</span>
+        </div>
+      </div>
       <span class="material-icons-round card-arrow">chevron_right</span>
     </div>
-  `).join('');
+    `;
+  }).join('');
 
   // Attach click handlers
   list.querySelectorAll('.customer-card').forEach(card => {
@@ -253,20 +281,66 @@ function openCustomerDetail(id) {
   const total = hore + danbe;
   const entries = Store.getEntriesForCustomer(id);
   const latestEntry = entries.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
-  const latestCelis = latestEntry ? latestEntry.celis : '—';
   const latestDate = latestEntry ? formatDate(latestEntry.date) : '—';
+  
+  const horeCelis = entries.filter(e => e.type === 'hore').reduce((sum, e) => sum + Number(e.celis || 0), 0);
+  const danbeCelis = entries.filter(e => e.type === 'danbe').reduce((sum, e) => sum + Number(e.celis || 0), 0);
+  const totalCelis = horeCelis + danbeCelis;
 
   $('#detailName').textContent = c.name;
   $('#detailHore').textContent = formatMoney(hore);
   $('#detailDanbe').textContent = formatMoney(danbe);
   $('#detailTotal').textContent = formatMoney(total);
+  $('#detailLacagta').textContent = formatMoney(total * 400);
   $('#detailDate').textContent = latestDate;
-  $('#detailCelis').textContent = latestCelis;
+  $('#detailCelis').textContent = totalCelis;
   $('#detailXaafada').textContent = c.xaafada;
   $('#detailTell').textContent = c.tell;
+  $('#detailType').textContent = c.type || '—';
+  
+  // Set current ID for edit button
+  $('#detailEditBtn').onclick = () => {
+    closeModal('customerDetailModal');
+    openEditCustomer(id);
+  };
 
   openModal('customerDetailModal');
 }
+
+function openEditCustomer(id) {
+  const c = Store.getCustomerById(id);
+  if (!c) return;
+
+  $('#editCustomerId').value = c.id;
+  $('#editName').value = c.name;
+  $('#editXaafada').value = c.xaafada;
+  $('#editTell').value = c.tell;
+  $('#editType').value = c.type;
+
+  openModal('editCustomerModal');
+}
+
+$('#editCustomerClose').addEventListener('click', () => closeModal('editCustomerModal'));
+
+$('#editCustomerForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const id = $('#editCustomerId').value;
+  const name = $('#editName').value.trim();
+  const xaafada = $('#editXaafada').value.trim();
+  const tell = $('#editTell').value.trim();
+  const type = $('#editType').value;
+
+  if (!name || !xaafada || !tell || !type) return;
+
+  Store.updateCustomer(id, { name, xaafada, tell, type });
+
+  closeModal('editCustomerModal');
+  showToast(`Updated ${name} successfully!`);
+
+  // Refresh views
+  renderHome($('#homeSearch').value);
+  renderList();
+});
 
 $('#detailClose').addEventListener('click', () => closeModal('customerDetailModal'));
 
@@ -280,13 +354,13 @@ function renderList() {
 
 function renderListPanel(type) {
   const panel = $(`#panel${type === 'hore' ? 'Hore' : 'Danbe'}`);
-  const customers = Store.getCustomersWithType(type);
+  const customers = Store.customers;
 
   if (customers.length === 0) {
     panel.innerHTML = `
       <div class="empty-state">
-        <span class="material-icons-round empty-icon">inbox</span>
-        <p>No ${type === 'hore' ? 'Galin Hore' : 'Galin Danbe'} records</p>
+        <span class="material-icons-round empty-icon">group</span>
+        <p>No customers available</p>
       </div>
     `;
     return;
@@ -299,7 +373,7 @@ function renderListPanel(type) {
         <div class="lc-name">${c.name}</div>
         <div class="lc-sub">${c.xaafada}</div>
       </div>
-      <span class="lc-amount ${type === 'hore' ? 'positive' : 'negative'}">${formatMoney(c.total)}</span>
+      <span class="material-icons-round" style="color: var(--text-tertiary);">chevron_right</span>
     </div>
   `).join('');
 
@@ -356,15 +430,17 @@ $('#addForm').addEventListener('submit', e => {
   const name = $('#addName').value.trim();
   const xaafada = $('#addXaafada').value.trim();
   const tell = $('#addTell').value.trim();
+  const type = $('#addType').value;
 
-  if (!name || !xaafada || !tell) return;
+  if (!name || !xaafada || !tell || !type) return;
 
-  Store.addCustomer(name, xaafada, tell);
+  Store.addCustomer(name, xaafada, tell, type);
 
   // Reset form
   $('#addName').value = '';
   $('#addXaafada').value = '';
   $('#addTell').value = '';
+  $('#addType').value = '';
 
   showToast(`${name} added successfully!`);
 
@@ -405,21 +481,28 @@ function renderData() {
 }
 
 function openDateDetail(date) {
-  const customers = Store.getCustomersForDate(date);
+  const entriesOnDate = Store.entries.filter(e => e.date === date);
   $('#dateDetailTitle').textContent = formatDate(date);
 
-  if (customers.length === 0) {
-    $('#dateDetailBody').innerHTML = '<p style="color:var(--text-tertiary);text-align:center;padding:40px 0">No customers on this date.</p>';
+  if (entriesOnDate.length === 0) {
+    $('#dateDetailBody').innerHTML = '<p style="color:var(--text-tertiary);text-align:center;padding:40px 0">No records on this date.</p>';
   } else {
-    $('#dateDetailBody').innerHTML = customers.map(c => `
-      <div class="date-customer-item">
-        <div>
-          <div class="dci-name">${c.name}</div>
-          <div class="dci-detail">${c.entries.map(e => e.celis).join(', ')}</div>
+    $('#dateDetailBody').innerHTML = entriesOnDate.map(entry => {
+      const customer = Store.getCustomerById(entry.customerId);
+      if (!customer) return '';
+      return `
+        <div class="list-customer-card" style="box-shadow:none; cursor:default; align-items: flex-start;">
+          <div class="lc-avatar hore">${getInitials(customer.name)}</div>
+          <div class="lc-info">
+            <div class="lc-name">${customer.name}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="lc-amount">${formatMoney(entry.amount)}</div>
+            <div class="lc-sub" style="font-size:12px; font-weight:600; margin-top:2px;">Celis: ${entry.celis}</div>
+          </div>
         </div>
-        <span class="dci-amount">${formatMoney(c.total)}</span>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   openModal('dateDetailModal');

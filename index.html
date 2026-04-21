@@ -91,6 +91,18 @@
               <input type="tel" id="addTell" placeholder="Enter phone number" required />
             </div>
           </div>
+          <div class="input-group">
+            <label for="addType">Type</label>
+            <div class="input-wrap">
+              <span class="material-icons-round input-icon">category</span>
+              <select id="addType" required style="width: 100%; border: none; background: transparent; padding: 10px 10px 10px 40px; font-size: 15px; font-family: inherit; color: inherit; outline: none; appearance: none;">
+                <option value="" disabled selected>Select a type</option>
+                <option value="Dhadheer">Dhadheer</option>
+                <option value="Kuruus">Kuruus</option>
+                <option value="Saanjad">Saanjad</option>
+              </select>
+            </div>
+          </div>
           <button type="submit" class="btn-primary" id="addSaveBtn">
             <span class="material-icons-round">save</span>
             Save Customer
@@ -216,7 +228,10 @@
         <div class="modal-handle"></div>
         <div class="modal-header">
           <h2 id="detailName">Customer</h2>
-          <button class="icon-btn modal-close" id="detailClose"><span class="material-icons-round">close</span></button>
+          <div style="display: flex; gap: 8px;">
+            <button class="icon-btn" id="detailEditBtn" style="color: var(--primary);"><span class="material-icons-round">edit</span></button>
+            <button class="icon-btn modal-close" id="detailClose"><span class="material-icons-round">close</span></button>
+          </div>
         </div>
         <div class="modal-body">
           <div class="detail-grid">
@@ -232,13 +247,21 @@
               <span class="detail-label">Total</span>
               <span class="detail-value" id="detailTotal">$0.00</span>
             </div>
+            <div class="detail-item highlight" style="color: var(--primary);">
+              <span class="detail-label">Lacagta</span>
+              <span class="detail-value" id="detailLacagta">0</span>
+            </div>
             <div class="detail-item">
               <span class="detail-label">Date</span>
               <span class="detail-value" id="detailDate">—</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Celis</span>
-              <span class="detail-value" id="detailCelis">—</span>
+              <span class="detail-value" id="detailCelis">0</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Type</span>
+              <span class="detail-value" id="detailType">—</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Xaafada</span>
@@ -249,6 +272,58 @@
               <span class="detail-value" id="detailTell">—</span>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Customer Modal -->
+    <div class="modal-overlay" id="editCustomerModal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h2>Edit Customer</h2>
+          <button class="icon-btn modal-close" id="editCustomerClose"><span class="material-icons-round">close</span></button>
+        </div>
+        <div class="modal-body">
+          <form id="editCustomerForm" class="form-card" autocomplete="off">
+            <input type="hidden" id="editCustomerId" />
+            <div class="input-group">
+              <label for="editName">Customer Name</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">person</span>
+                <input type="text" id="editName" placeholder="Enter full name" required />
+              </div>
+            </div>
+            <div class="input-group">
+              <label for="editXaafada">Xaafada</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">location_on</span>
+                <input type="text" id="editXaafada" placeholder="Enter xaafada" required />
+              </div>
+            </div>
+            <div class="input-group">
+              <label for="editTell">Tell (Phone)</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">phone</span>
+                <input type="tel" id="editTell" placeholder="Enter phone number" required />
+              </div>
+            </div>
+            <div class="input-group">
+              <label for="editType">Type</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">category</span>
+                <select id="editType" required style="width: 100%; border: none; background: transparent; padding: 10px 10px 10px 40px; font-size: 15px; font-family: inherit; color: inherit; outline: none; appearance: none;">
+                  <option value="Dhadheer">Dhadheer</option>
+                  <option value="Kuruus">Kuruus</option>
+                  <option value="Saanjad">Saanjad</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">
+              <span class="material-icons-round">update</span>
+              Update Customer
+            </button>
+          </form>
         </div>
       </div>
     </div>
@@ -276,7 +351,7 @@
               <label for="entryCelis">Celis</label>
               <div class="input-wrap">
                 <span class="material-icons-round input-icon">description</span>
-                <input type="text" id="entryCelis" placeholder="Enter celis" required />
+                <input type="number" id="entryCelis" placeholder="Enter celis number" required />
               </div>
             </div>
             <div class="input-group">

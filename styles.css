@@ -352,13 +352,10 @@ a { text-decoration: none; color: inherit; }
   font-weight: 700; font-size: 14px;
   flex-shrink: 0;
 }
-.list-customer-card .lc-avatar.hore {
-  background: rgba(0, 201, 167, 0.12);
-  color: var(--success);
-}
+.list-customer-card .lc-avatar.hore,
 .list-customer-card .lc-avatar.danbe {
-  background: rgba(255, 101, 132, 0.12);
-  color: var(--accent);
+  background: var(--primary-surface);
+  color: var(--primary);
 }
 
 .list-customer-card .lc-info {
@@ -373,8 +370,7 @@ a { text-decoration: none; color: inherit; }
 .list-customer-card .lc-amount {
   font-weight: 700; font-size: 14px;
 }
-.list-customer-card .lc-amount.positive { color: var(--success); }
-.list-customer-card .lc-amount.negative { color: var(--accent); }
+.list-customer-card .lc-amount { color: var(--primary); }
 
 /* ── Form Styles ────────────────────────────────────── */
 .form-card {
