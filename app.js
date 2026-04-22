@@ -36,6 +36,12 @@ const Store = {
     return null;
   },
 
+  deleteCustomer(id) {
+    this.customers = this.customers.filter(c => c.id !== id);
+    this.entries   = this.entries.filter(e => e.customerId !== id);
+    this.save();
+  },
+
   addEntry(customerId, type, amount, celis, date) {
     const entry = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -162,6 +168,73 @@ function showToast(msg) {
   $('#toastMsg').textContent = msg;
   toast.classList.add('show');
   setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+// ── Confetti Burst ─────────────────────────────────────
+function launchConfetti() {
+  const COLORS = [
+    '#FF6B6B','#FFD93D','#6BCB77','#4D96FF',
+    '#FF922B','#CC5DE8','#20C997','#F783AC',
+    '#74C0FC','#A9E34B'
+  ];
+  const PARTICLE_COUNT = 120;
+  const container = document.createElement('div');
+  container.style.cssText = [
+    'position:fixed','inset:0','pointer-events:none',
+    'z-index:9999','overflow:hidden'
+  ].join(';');
+  document.body.appendChild(container);
+
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight * 0.45;
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    const el = document.createElement('div');
+    const size = 6 + Math.random() * 8;
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const angle = (Math.random() * 360) * (Math.PI / 180);
+    const speed = 5 + Math.random() * 18;
+    const vx = Math.cos(angle) * speed;
+    const vy = Math.sin(angle) * speed - (8 + Math.random() * 6);
+    const spin = (Math.random() - 0.5) * 18;
+    const isRect = Math.random() > 0.5;
+    el.style.cssText = [
+      `position:absolute`,
+      `width:${size}px`,
+      `height:${isRect ? size * 0.45 : size}px`,
+      `background:${color}`,
+      `border-radius:${isRect ? '2px' : '50%'}`,
+      `left:${cx}px`,
+      `top:${cy}px`,
+      `opacity:1`,
+      `transform:translate(-50%,-50%) rotate(0deg)`
+    ].join(';');
+    container.appendChild(el);
+
+    let x = 0, y = 0, vy2 = vy, rot = 0;
+    const gravity = 0.55;
+    const startTime = performance.now();
+    const duration = 1400 + Math.random() * 600;
+
+    function tick(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      x += vx * 0.6;
+      vy2 += gravity;
+      y += vy2 * 0.6;
+      rot += spin;
+      const opacity = 1 - Math.pow(progress, 1.8);
+      el.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${rot}deg)`;
+      el.style.opacity = opacity;
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        el.remove();
+        if (container.children.length === 0) container.remove();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
 }
 
 // ── Status Bar Clock ───────────────────────────────────
@@ -373,13 +446,50 @@ function renderListPanel(type) {
         <div class="lc-name">${c.name}</div>
         <div class="lc-sub">${c.xaafada}</div>
       </div>
-      <span class="material-icons-round" style="color: var(--text-tertiary);">chevron_right</span>
+      <button class="lc-delete-btn" data-id="${c.id}" title="Delete customer" aria-label="Delete ${c.name}">
+        <span class="material-icons-round">delete_outline</span>
+      </button>
     </div>
   `).join('');
 
   panel.querySelectorAll('.list-customer-card').forEach(card => {
-    card.addEventListener('click', () => openEntryForm(card.dataset.id, card.dataset.type));
+    // Row tap → open entry form (ignore if tapping the delete btn)
+    card.addEventListener('click', e => {
+      if (e.target.closest('.lc-delete-btn')) return;
+      openEntryForm(card.dataset.id, card.dataset.type);
+    });
   });
+
+  panel.querySelectorAll('.lc-delete-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      confirmDeleteCustomer(btn.dataset.id);
+    });
+  });
+}
+
+// ── Delete Confirmation ────────────────────────────────
+function confirmDeleteCustomer(id) {
+  const c = Store.getCustomerById(id);
+  if (!c) return;
+  $('#deleteConfirmName').textContent = c.name;
+  $('#deleteConfirmBtn').onclick = () => {
+    // Animate card out
+    document.querySelectorAll(`.list-customer-card[data-id="${id}"]`).forEach(card => {
+      card.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+      card.style.transform = 'translateX(110%)';
+      card.style.opacity = '0';
+    });
+    setTimeout(() => {
+      Store.deleteCustomer(id);
+      closeModal('deleteConfirmModal');
+      renderList();
+      renderHome($('#homeSearch').value);
+      renderData();
+      showToast(`${c.name} deleted.`);
+    }, 300);
+  };
+  openModal('deleteConfirmModal');
 }
 
 // Segment tab switching
@@ -442,7 +552,9 @@ $('#addForm').addEventListener('submit', e => {
   $('#addTell').value = '';
   $('#addType').value = '';
 
-  showToast(`${name} added successfully!`);
+  // 🎉 Celebrate!
+  launchConfetti();
+  showToast(`🎉 ${name} added successfully!`);
 
   // Refresh other views
   renderHome($('#homeSearch').value);

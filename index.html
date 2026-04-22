@@ -387,6 +387,28 @@
       </div>
     </div>
 
+    <!-- Delete Confirm Modal -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+      <div class="modal-sheet" style="max-height: 260px;">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h2 style="color: #EF4444;"><span class="material-icons-round" style="vertical-align:middle;margin-right:6px;font-size:22px">warning</span>Delete Customer</h2>
+          <button class="icon-btn modal-close" id="deleteConfirmClose"><span class="material-icons-round">close</span></button>
+        </div>
+        <div class="modal-body" style="text-align:center; padding-top: 8px;">
+          <p style="color: var(--text-secondary); font-size:15px; line-height:1.5;">
+            Delete <strong id="deleteConfirmName"></strong> and all their records? This cannot be undone.
+          </p>
+          <div style="display:flex; gap:12px; margin-top:20px;">
+            <button class="btn-outline" id="deleteConfirmCancel" style="flex:1;">Cancel</button>
+            <button class="btn-danger" id="deleteConfirmBtn" style="flex:1;">
+              <span class="material-icons-round">delete</span> Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Success Toast -->
     <div class="toast" id="toast">
       <span class="material-icons-round toast-icon">check_circle</span>

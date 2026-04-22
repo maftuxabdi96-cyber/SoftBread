@@ -465,6 +465,43 @@ a { text-decoration: none; color: inherit; }
   background: var(--primary-surface);
 }
 
+/* ── Delete Button (List cards) ─────────────────────── */
+.lc-delete-btn {
+  width: 36px; height: 36px;
+  border-radius: var(--radius-full);
+  display: flex; align-items: center; justify-content: center;
+  color: #EF4444;
+  background: rgba(239, 68, 68, 0.08);
+  flex-shrink: 0;
+  transition: background var(--duration-fast), transform var(--duration-fast) var(--ease-spring);
+}
+.lc-delete-btn:active {
+  background: rgba(239, 68, 68, 0.2);
+  transform: scale(0.88);
+}
+.lc-delete-btn .material-icons-round { font-size: 20px; }
+
+/* ── Danger Button ──────────────────────────────────── */
+.btn-danger {
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #EF4444, #F87171);
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35);
+  transition: transform var(--duration-fast) var(--ease-out),
+              box-shadow var(--duration-fast);
+}
+.btn-danger:active {
+  transform: scale(0.96);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
+}
+
 /* ── Data Screen Cards ──────────────────────────────── */
 .date-card {
   display: flex;
