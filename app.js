@@ -371,7 +371,7 @@ function openCustomerDetail(id) {
   $('#detailTell').textContent = c.tell;
   $('#detailType').textContent = c.type || '—';
   
-  // Set current ID for edit button
+  // Set current ID for buttons
   $('#detailEditBtn').onclick = () => {
     closeModal('customerDetailModal');
     openEditCustomer(id);
@@ -446,24 +446,13 @@ function renderListPanel(type) {
         <div class="lc-name">${c.name}</div>
         <div class="lc-sub">${c.xaafada}</div>
       </div>
-      <button class="lc-delete-btn" data-id="${c.id}" title="Delete customer" aria-label="Delete ${c.name}">
-        <span class="material-icons-round">delete_outline</span>
-      </button>
     </div>
   `).join('');
 
   panel.querySelectorAll('.list-customer-card').forEach(card => {
-    // Row tap → open entry form (ignore if tapping the delete btn)
+    // Row tap → open entry form
     card.addEventListener('click', e => {
-      if (e.target.closest('.lc-delete-btn')) return;
       openEntryForm(card.dataset.id, card.dataset.type);
-    });
-  });
-
-  panel.querySelectorAll('.lc-delete-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      confirmDeleteCustomer(btn.dataset.id);
     });
   });
 }
@@ -474,21 +463,35 @@ function confirmDeleteCustomer(id) {
   if (!c) return;
   $('#deleteConfirmName').textContent = c.name;
   $('#deleteConfirmBtn').onclick = () => {
-    // Animate card out
-    document.querySelectorAll(`.list-customer-card[data-id="${id}"]`).forEach(card => {
-      card.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
-      card.style.transform = 'translateX(110%)';
-      card.style.opacity = '0';
-    });
-    setTimeout(() => {
+    // Animate card out if present
+    const cards = document.querySelectorAll(`.list-customer-card[data-id="${id}"]`);
+    if (cards.length > 0) {
+      cards.forEach(card => {
+        card.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+        card.style.transform = 'translateX(110%)';
+        card.style.opacity = '0';
+      });
+      setTimeout(() => {
+        Store.deleteCustomer(id);
+        closeModal('deleteConfirmModal');
+        renderList();
+        renderHome($('#homeSearch').value);
+        renderData();
+        showToast(`${c.name} deleted.`);
+      }, 300);
+    } else {
       Store.deleteCustomer(id);
       closeModal('deleteConfirmModal');
       renderList();
       renderHome($('#homeSearch').value);
       renderData();
       showToast(`${c.name} deleted.`);
-    }, 300);
+    }
   };
+  
+  $('#deleteConfirmCancel').onclick = () => closeModal('deleteConfirmModal');
+  $('#deleteConfirmClose').onclick = () => closeModal('deleteConfirmModal');
+
   openModal('deleteConfirmModal');
 }
 
@@ -512,6 +515,12 @@ function openEntryForm(customerId, type) {
   $('#entryAmount').value = '';
   $('#entryCelis').value = '';
   $('#entryDate').value = new Date().toISOString().split('T')[0];
+
+  $('#entryFormDeleteCustomer').onclick = () => {
+    closeModal('entryFormModal');
+    confirmDeleteCustomer(customerId);
+  };
+
   openModal('entryFormModal');
 }
 
