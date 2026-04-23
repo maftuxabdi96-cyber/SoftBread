@@ -602,24 +602,23 @@ function renderData() {
 }
 
 function openDateDetail(date) {
-  const entriesOnDate = Store.entries.filter(e => e.date === date);
+  const customersForDate = Store.getCustomersForDate(date);
   $('#dateDetailTitle').textContent = formatDate(date);
 
-  if (entriesOnDate.length === 0) {
+  if (customersForDate.length === 0) {
     $('#dateDetailBody').innerHTML = '<p style="color:var(--text-tertiary);text-align:center;padding:40px 0">No records on this date.</p>';
   } else {
-    $('#dateDetailBody').innerHTML = entriesOnDate.map(entry => {
-      const customer = Store.getCustomerById(entry.customerId);
-      if (!customer) return '';
+    $('#dateDetailBody').innerHTML = customersForDate.map(c => {
+      const totalCelis = c.entries.reduce((sum, e) => sum + Number(e.celis || 0), 0);
       return `
         <div class="list-customer-card" style="box-shadow:none; cursor:default; align-items: flex-start;">
-          <div class="lc-avatar hore">${getInitials(customer.name)}</div>
+          <div class="lc-avatar hore">${getInitials(c.name)}</div>
           <div class="lc-info">
-            <div class="lc-name">${customer.name}</div>
+            <div class="lc-name">${c.name}</div>
           </div>
           <div style="text-align:right">
-            <div class="lc-amount">${formatMoney(entry.amount)}</div>
-            <div class="lc-sub" style="font-size:12px; font-weight:600; margin-top:2px;">Celis: ${entry.celis}</div>
+            <div class="lc-amount">${formatMoney(c.total)}</div>
+            <div class="lc-sub" style="font-size:12px; font-weight:600; margin-top:2px;">Celis: ${totalCelis}</div>
           </div>
         </div>
       `;
