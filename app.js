@@ -3,6 +3,10 @@
    ====================================================== */
 
 import { createClient } from '@supabase/supabase-js';
+import { injectSpeedInsights } from '@vercel/speed-insights';
+
+// Initialize Vercel Speed Insights
+injectSpeedInsights();
 
 // ── Supabase Client ────────────────────────────────────
 const SUPABASE_URL = 'https://qvuzandxuuymdympmool.supabase.co';
