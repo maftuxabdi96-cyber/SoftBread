@@ -1,4 +1,8 @@
 {
+  "name": "SoftBread",
+  "scripts": {
+    "dev": "npx serve . -p 3000"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0"
   }

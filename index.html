@@ -1,19 +1,62 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#6C63FF" />
-  <meta name="description" content="Customer Management Platform — Modern, fast, and intuitive" />
-  <title>Platform — Customer Manager</title>
+  <meta name="description" content="Customer Management SoftBread — Modern, fast, and intuitive" />
+  <title>SoftBread — Customer Manager</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
   <div id="app">
+
+    <!-- ========== SOFTBREAD SPLASH SCREEN ========== -->
+    <div id="splashScreen" class="splash-screen">
+      <!-- Animated background blobs -->
+      <div class="splash-blob splash-blob-1"></div>
+      <div class="splash-blob splash-blob-2"></div>
+      <div class="splash-blob splash-blob-3"></div>
+
+      <!-- Logo area -->
+      <div class="splash-content">
+        <div class="splash-icon-ring">
+          <div class="splash-icon-inner">
+            <span class="material-icons-round splash-icon">grain</span>
+          </div>
+        </div>
+
+        <div class="splash-text-wrap">
+          <div class="splash-name">
+            <span class="splash-letter" style="--i:0">S</span>
+            <span class="splash-letter" style="--i:1">o</span>
+            <span class="splash-letter" style="--i:2">f</span>
+            <span class="splash-letter" style="--i:3">t</span>
+            <span class="splash-letter splash-letter-space" style="--i:4"></span>
+            <span class="splash-letter" style="--i:5">B</span>
+            <span class="splash-letter" style="--i:6">r</span>
+            <span class="splash-letter" style="--i:7">e</span>
+            <span class="splash-letter" style="--i:8">a</span>
+            <span class="splash-letter" style="--i:9">d</span>
+          </div>
+          <p class="splash-tagline">Customer Management</p>
+        </div>
+
+        <div class="splash-dots">
+          <span class="splash-dot" style="--d:0"></span>
+          <span class="splash-dot" style="--d:1"></span>
+          <span class="splash-dot" style="--d:2"></span>
+        </div>
+      </div>
+    </div>
+
     <!-- STATUS BAR -->
     <div class="status-bar">
       <span class="status-time" id="statusTime">12:00</span>
@@ -95,7 +138,8 @@
             <label for="addType">Type</label>
             <div class="input-wrap">
               <span class="material-icons-round input-icon">category</span>
-              <select id="addType" required style="width: 100%; border: none; background: transparent; padding: 10px 10px 10px 40px; font-size: 15px; font-family: inherit; color: inherit; outline: none; appearance: none;">
+              <select id="addType" required
+                style="width: 100%; border: none; background: transparent; padding: 10px 10px 10px 40px; font-size: 15px; font-family: inherit; color: inherit; outline: none; appearance: none;">
                 <option value="" disabled selected>Select a type</option>
                 <option value="Dhadheer">Dhadheer</option>
                 <option value="Kuruus">Kuruus</option>
@@ -116,8 +160,38 @@
       <header class="screen-header">
         <h1 class="screen-title">Data</h1>
       </header>
-      <div class="screen-content" id="dataList">
-        <!-- Date cards injected -->
+      <div class="screen-content">
+        <div class="form-card" style="margin-bottom: 24px;">
+          <h3 style="margin-bottom: 12px; font-size: 15px; color: var(--text-secondary);">Period Report</h3>
+          <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+            <div style="flex: 1;">
+              <label style="font-size: 12px; color: var(--text-tertiary); display: block; margin-bottom: 4px;">From Date</label>
+              <input type="date" id="reportFrom"
+                style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-primary); outline: none; font-family: inherit;" />
+            </div>
+            <div style="flex: 1;">
+              <label style="font-size: 12px; color: var(--text-tertiary); display: block; margin-bottom: 4px;">To Date</label>
+              <input type="date" id="reportTo"
+                style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-primary); outline: none; font-family: inherit;" />
+            </div>
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label style="font-size: 12px; color: var(--text-tertiary); display: block; margin-bottom: 4px;">Filter by
+              Customer </label>
+            <select id="reportCustomer"
+              style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-primary); outline: none; font-family: inherit;">
+              <option value=""> All Customers </option>
+            </select>
+          </div>
+          <button class="btn-outline" id="generateReportBtn" style="width: 100%;">
+            <span class="material-icons-round">analytics</span> Generate Report
+          </button>
+        </div>
+
+        <h3 style="margin-bottom: 12px; font-size: 15px; color: var(--text-secondary);">Daily Records</h3>
+        <div id="dataList">
+          <!-- Date cards injected -->
+        </div>
       </div>
       <div class="empty-state hidden" id="dataEmpty">
         <span class="material-icons-round empty-icon">event_busy</span>
@@ -186,7 +260,7 @@
             </div>
           </div>
         </div>
-        <p class="version-text">Platform v1.0.0</p>
+        <p class="version-text">SoftBread v1.0.0</p>
       </div>
     </section>
 
@@ -229,8 +303,10 @@
         <div class="modal-header">
           <h2 id="detailName">Customer</h2>
           <div style="display: flex; gap: 8px;">
-            <button class="icon-btn" id="detailEditBtn" style="color: var(--primary);"><span class="material-icons-round">edit</span></button>
-            <button class="icon-btn modal-close" id="detailClose"><span class="material-icons-round">close</span></button>
+            <button class="icon-btn" id="detailEditBtn" style="color: var(--primary);"><span
+                class="material-icons-round">edit</span></button>
+            <button class="icon-btn modal-close" id="detailClose"><span
+                class="material-icons-round">close</span></button>
           </div>
         </div>
         <div class="modal-body">
@@ -243,6 +319,10 @@
               <span class="detail-label">Galin Danbe</span>
               <span class="detail-value" id="detailDanbe">$0.00</span>
             </div>
+            <div class="detail-item">
+              <span class="detail-label">Date</span>
+              <span class="detail-value" id="detailDate">—</span>
+            </div>
             <div class="detail-item highlight">
               <span class="detail-label">Total</span>
               <span class="detail-value" id="detailTotal">$0.00</span>
@@ -250,10 +330,6 @@
             <div class="detail-item highlight" style="color: var(--primary);">
               <span class="detail-label">Lacagta</span>
               <span class="detail-value" id="detailLacagta">0</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Date</span>
-              <span class="detail-value" id="detailDate">—</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Celis</span>
@@ -272,6 +348,9 @@
               <span class="detail-value" id="detailTell">—</span>
             </div>
           </div>
+          <button class="btn-primary" id="detailUpdateRecordBtn" style="width: 100%; margin-top: 20px;">
+            <span class="material-icons-round">edit_note</span> Update Data
+          </button>
         </div>
       </div>
     </div>
@@ -282,7 +361,8 @@
         <div class="modal-handle"></div>
         <div class="modal-header">
           <h2>Edit Customer</h2>
-          <button class="icon-btn modal-close" id="editCustomerClose"><span class="material-icons-round">close</span></button>
+          <button class="icon-btn modal-close" id="editCustomerClose"><span
+              class="material-icons-round">close</span></button>
         </div>
         <div class="modal-body">
           <form id="editCustomerForm" class="form-card" autocomplete="off">
@@ -312,7 +392,8 @@
               <label for="editType">Type</label>
               <div class="input-wrap">
                 <span class="material-icons-round input-icon">category</span>
-                <select id="editType" required style="width: 100%; border: none; background: transparent; padding: 10px 10px 10px 40px; font-size: 15px; font-family: inherit; color: inherit; outline: none; appearance: none;">
+                <select id="editType" required
+                  style="width: 100%; border: none; background: transparent; padding: 10px 10px 10px 40px; font-size: 15px; font-family: inherit; color: inherit; outline: none; appearance: none;">
                   <option value="Dhadheer">Dhadheer</option>
                   <option value="Kuruus">Kuruus</option>
                   <option value="Saanjad">Saanjad</option>
@@ -334,7 +415,8 @@
         <div class="modal-handle"></div>
         <div class="modal-header">
           <h2 id="entryFormTitle">New Entry</h2>
-          <button class="icon-btn modal-close" id="entryFormClose"><span class="material-icons-round">close</span></button>
+          <button class="icon-btn modal-close" id="entryFormClose"><span
+              class="material-icons-round">close</span></button>
         </div>
         <div class="modal-body">
           <form id="entryForm" autocomplete="off">
@@ -351,7 +433,7 @@
               <label for="entryCelis">Celis</label>
               <div class="input-wrap">
                 <span class="material-icons-round input-icon">description</span>
-                <input type="number" id="entryCelis" placeholder="Enter celis number" required />
+                <input type="number" id="entryCelis" placeholder="Enter celis number" />
               </div>
             </div>
             <div class="input-group">
@@ -365,9 +447,53 @@
               <span class="material-icons-round">check</span>
               Save Entry
             </button>
-            <button type="button" class="btn-danger" id="entryFormDeleteCustomer" style="width: 100%; margin-top: 12px;">
+            <button type="button" class="btn-danger" id="entryFormDeleteCustomer"
+              style="width: 100%; margin-top: 12px;">
               <span class="material-icons-round">person_remove</span>
               Delete Customer
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Update Record Modal -->
+    <div class="modal-overlay" id="updateRecordModal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h2>Update Record</h2>
+          <button class="icon-btn modal-close" id="updateRecordClose"><span
+              class="material-icons-round">close</span></button>
+        </div>
+        <div class="modal-body">
+          <form id="updateRecordForm" autocomplete="off">
+            <input type="hidden" id="updateRecordCustomerId" />
+            <input type="hidden" id="updateRecordDate" />
+            <div class="input-group">
+              <label for="updateHore">Galin Hore Amount</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">attach_money</span>
+                <input type="number" id="updateHore" placeholder="0.00" step="0.01" />
+              </div>
+            </div>
+            <div class="input-group">
+              <label for="updateDanbe">Galin Danbe Amount</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">attach_money</span>
+                <input type="number" id="updateDanbe" placeholder="0.00" step="0.01" />
+              </div>
+            </div>
+            <div class="input-group">
+              <label for="updateCelis">Celis</label>
+              <div class="input-wrap">
+                <span class="material-icons-round input-icon">description</span>
+                <input type="number" id="updateCelis" placeholder="0" />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">
+              <span class="material-icons-round">save</span>
+              Save Changes
             </button>
           </form>
         </div>
@@ -380,7 +506,8 @@
         <div class="modal-handle"></div>
         <div class="modal-header">
           <h2 id="dateDetailTitle">Date</h2>
-          <button class="icon-btn modal-close" id="dateDetailClose"><span class="material-icons-round">close</span></button>
+          <button class="icon-btn modal-close" id="dateDetailClose"><span
+              class="material-icons-round">close</span></button>
         </div>
         <div class="modal-actions">
           <button class="btn-outline" id="datePrintBtn"><span class="material-icons-round">print</span> Print</button>
@@ -396,8 +523,10 @@
       <div class="modal-sheet" style="max-height: 260px;">
         <div class="modal-handle"></div>
         <div class="modal-header">
-          <h2 style="color: #EF4444;"><span class="material-icons-round" style="vertical-align:middle;margin-right:6px;font-size:22px">warning</span>Delete Customer</h2>
-          <button class="icon-btn modal-close" id="deleteConfirmClose"><span class="material-icons-round">close</span></button>
+          <h2 style="color: #EF4444;"><span class="material-icons-round"
+              style="vertical-align:middle;margin-right:6px;font-size:22px">warning</span>Delete Customer</h2>
+          <button class="icon-btn modal-close" id="deleteConfirmClose"><span
+              class="material-icons-round">close</span></button>
         </div>
         <div class="modal-body" style="text-align:center; padding-top: 8px;">
           <p style="color: var(--text-secondary); font-size:15px; line-height:1.5;">
@@ -423,6 +552,14 @@
     <div class="ripple-overlay" id="ripple"></div>
   </div>
 
-  <script src="app.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2"
+      }
+    }
+  </script>
+  <script type="module" src="app.js"></script>
 </body>
+
 </html>

@@ -2,96 +2,42 @@
    PLATFORM — APPLICATION LOGIC
    ====================================================== */
 
-// ── Data Store ─────────────────────────────────────────
+import { createClient } from '@supabase/supabase-js';
+
+// ── Supabase Client ────────────────────────────────────
+const SUPABASE_URL = 'https://qvuzandxuuymdympmool.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF2dXphbmR4dXV5bWR5bXBtb29sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzA3MjEsImV4cCI6MjA5MTc0NjcyMX0.cziBLfeys0vPIj2Zza-mAIKQz8vKJyAocPQkvDsgpe4';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── In-Memory Cache (mirrors Supabase data) ────────────
 const Store = {
-  customers: JSON.parse(localStorage.getItem('platform_customers') || '[]'),
-  entries: JSON.parse(localStorage.getItem('platform_entries') || '[]'),
+  customers: [],
+  entries: [],
 
-  save() {
-    localStorage.setItem('platform_customers', JSON.stringify(this.customers));
-    localStorage.setItem('platform_entries', JSON.stringify(this.entries));
-  },
-
-  addCustomer(name, xaafada, tell, type) {
-    const customer = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      name,
-      xaafada,
-      tell,
-      type: type || 'Dhadheer',
-      createdAt: new Date().toISOString()
-    };
-    this.customers.push(customer);
-    this.save();
-    return customer;
-  },
-
-  updateCustomer(id, data) {
-    const index = this.customers.findIndex(c => c.id === id);
-    if (index !== -1) {
-      this.customers[index] = { ...this.customers[index], ...data };
-      this.save();
-      return this.customers[index];
-    }
-    return null;
-  },
-
-  deleteCustomer(id) {
-    this.customers = this.customers.filter(c => c.id !== id);
-    this.entries   = this.entries.filter(e => e.customerId !== id);
-    this.save();
-  },
-
-  addEntry(customerId, type, amount, celis, date) {
-    const entry = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      customerId,
-      type, // 'hore' or 'danbe'
-      amount: parseFloat(amount),
-      celis,
-      date,
-      createdAt: new Date().toISOString()
-    };
-    this.entries.push(entry);
-    this.save();
-    return entry;
-  },
-
+  // ── Read helpers (sync, used by render functions) ──
   getCustomerById(id) {
     return this.customers.find(c => c.id === id);
   },
-
   getEntriesForCustomer(id) {
     return this.entries.filter(e => e.customerId === id);
   },
-
   getHoreTotal(customerId) {
-    return this.entries
-      .filter(e => e.customerId === customerId && e.type === 'hore')
-      .reduce((sum, e) => sum + e.amount, 0);
+    return this.entries.filter(e => e.customerId === customerId && e.type === 'hore').reduce((s, e) => s + e.amount, 0);
   },
-
   getDanbeTotal(customerId) {
-    return this.entries
-      .filter(e => e.customerId === customerId && e.type === 'danbe')
-      .reduce((sum, e) => sum + e.amount, 0);
+    return this.entries.filter(e => e.customerId === customerId && e.type === 'danbe').reduce((s, e) => s + e.amount, 0);
   },
-
   getCustomerTotal(customerId) {
     return this.getHoreTotal(customerId) + this.getDanbeTotal(customerId);
   },
-
   getUniqueDates() {
     const dates = {};
     this.entries.forEach(e => {
       if (!dates[e.date]) dates[e.date] = [];
       dates[e.date].push(e);
     });
-    return Object.keys(dates)
-      .sort((a, b) => new Date(b) - new Date(a))
-      .map(d => ({ date: d, entries: dates[d] }));
+    return Object.keys(dates).sort((a, b) => new Date(b) - new Date(a)).map(d => ({ date: d, entries: dates[d] }));
   },
-
   getCustomersForDate(date) {
     const entriesOnDate = this.entries.filter(e => e.date === date);
     const customerIds = [...new Set(entriesOnDate.map(e => e.customerId))];
@@ -102,48 +48,94 @@ const Store = {
       return { ...customer, entries: custEntries, total };
     });
   },
-
-  getCustomersWithType(type) {
-    return this.customers.map(c => {
-      const total = this.entries
-        .filter(e => e.customerId === c.id && e.type === type)
-        .reduce((s, e) => s + e.amount, 0);
-      return { ...c, total };
+  getCustomersForPeriod(from, to) {
+    const entriesInPeriod = this.entries.filter(e => e.date >= from && e.date <= to);
+    const customerIds = [...new Set(entriesInPeriod.map(e => e.customerId))];
+    return customerIds.map(id => {
+      const customer = this.getCustomerById(id);
+      const custEntries = entriesInPeriod.filter(e => e.customerId === id);
+      const total = custEntries.reduce((s, e) => s + e.amount, 0);
+      return { ...customer, entries: custEntries, total };
     });
+  },
+
+  // ── Write helpers (async, update Supabase + cache) ──
+  async addCustomer(name, xaafada, tell, type) {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const customer = { id, name, xaafada, tell, type: type || 'Dhadheer', created_at: new Date().toISOString() };
+    const { error } = await supabase.from('customers').insert([customer]);
+    if (error) { showToast('Error saving customer'); console.error(error); return null; }
+    const mapped = { id, name, xaafada, tell, type: customer.type, createdAt: customer.created_at };
+    this.customers.push(mapped);
+    return mapped;
+  },
+
+  async updateCustomer(id, data) {
+    const dbData = {};
+    if (data.name) dbData.name = data.name;
+    if (data.xaafada) dbData.xaafada = data.xaafada;
+    if (data.tell) dbData.tell = data.tell;
+    if (data.type) dbData.type = data.type;
+    const { error } = await supabase.from('customers').update(dbData).eq('id', id);
+    if (error) { showToast('Error updating customer'); console.error(error); return null; }
+    const index = this.customers.findIndex(c => c.id === id);
+    if (index !== -1) { this.customers[index] = { ...this.customers[index], ...data }; return this.customers[index]; }
+    return null;
+  },
+
+  async deleteCustomer(id) {
+    const { error } = await supabase.from('customers').delete().eq('id', id);
+    if (error) { showToast('Error deleting customer'); console.error(error); return; }
+    this.customers = this.customers.filter(c => c.id !== id);
+    this.entries = this.entries.filter(e => e.customerId !== id);
+  },
+
+  async addEntry(customerId, type, amount, celis, date) {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const row = { id, customer_id: customerId, type, amount: parseFloat(amount) || 0, celis: celis ? String(celis) : '', date, created_at: new Date().toISOString() };
+    const { error } = await supabase.from('entries').insert([row]);
+    if (error) { showToast('Error saving entry'); console.error(error); return null; }
+    const entry = { id, customerId, type, amount: row.amount, celis: row.celis, date, createdAt: row.created_at };
+    this.entries.push(entry);
+    return entry;
+  },
+
+  async deleteEntriesForCustomerOnDate(customerId, date) {
+    const { error } = await supabase.from('entries').delete().eq('customer_id', customerId).eq('date', date);
+    if (error) { console.error(error); return; }
+    this.entries = this.entries.filter(e => !(e.customerId === customerId && e.date === date));
   }
 };
 
-// ── Seed demo data if empty ────────────────────────────
-if (Store.customers.length === 0) {
-  const demoCustomers = [
-    { name: 'Cabdirisaaq Maxamed', xaafada: 'Hodan', tell: '0615678901' },
-    { name: 'Sahra Cali', xaafada: 'Wadajir', tell: '0617891234' },
-    { name: 'Xasan Cabdi', xaafada: 'Kaaraan', tell: '0619012345' },
-    { name: 'Faadumo Yusuf', xaafada: 'Howl-Wadaag', tell: '0612345678' },
-    { name: 'Maxamed Nuur', xaafada: 'Wardhigley', tell: '0618765432' },
-    { name: 'Halimo Axmed', xaafada: 'Yaqshiid', tell: '0613456789' },
-    { name: 'Cismaan Daahir', xaafada: 'Shibis', tell: '0616543210' },
-    { name: 'Amina Jaamac', xaafada: 'Xamar Jabjab', tell: '0617654321' },
-  ];
-  demoCustomers.forEach((c, i) => {
-    const types = ['Dhadheer', 'Kuruus', 'Saanjad'];
-    Store.addCustomer(c.name, c.xaafada, c.tell, types[i % 3]);
-  });
+// ── Load all data from Supabase into cache ─────────────
+async function initStore() {
+  showLoader(true);
+  const [{ data: customers, error: ce }, { data: entries, error: ee }] = await Promise.all([
+    supabase.from('customers').select('*').order('created_at', { ascending: true }),
+    supabase.from('entries').select('*').order('created_at', { ascending: true })
+  ]);
+  if (ce || ee) { console.error(ce || ee); showToast('Failed to load data from Supabase'); }
+  if (customers) {
+    Store.customers = customers.map(c => ({ id: c.id, name: c.name, xaafada: c.xaafada, tell: c.tell, type: c.type, createdAt: c.created_at }));
+  }
+  if (entries) {
+    Store.entries = entries.map(e => ({ id: e.id, customerId: e.customer_id, type: e.type, amount: parseFloat(e.amount), celis: e.celis, date: e.date, createdAt: e.created_at }));
+  }
+  showLoader(false);
+  renderHome();
+  renderList();
+  renderData();
+}
 
-  // Add some demo entries
-  const today = new Date().toISOString().split('T')[0];
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-  const twoDaysAgo = new Date(Date.now() - 172800000).toISOString().split('T')[0];
-
-  Store.addEntry(Store.customers[0].id, 'hore', 150, 1001, today);
-  Store.addEntry(Store.customers[0].id, 'danbe', 75, 1002, today);
-  Store.addEntry(Store.customers[1].id, 'hore', 200, 1003, today);
-  Store.addEntry(Store.customers[2].id, 'danbe', 350, 1004, yesterday);
-  Store.addEntry(Store.customers[3].id, 'hore', 100, 1005, yesterday);
-  Store.addEntry(Store.customers[4].id, 'hore', 420, 1006, twoDaysAgo);
-  Store.addEntry(Store.customers[5].id, 'danbe', 260, 1007, twoDaysAgo);
-  Store.addEntry(Store.customers[6].id, 'hore', 180, 1008, today);
-  Store.addEntry(Store.customers[7].id, 'danbe', 90, 1009, yesterday);
+function showLoader(visible) {
+  let el = document.getElementById('globalLoader');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'globalLoader';
+    el.style.cssText = 'position:fixed;top:0;left:0;right:0;height:3px;background:var(--primary);z-index:9999;transition:opacity 0.4s;';
+    document.body.appendChild(el);
+  }
+  el.style.opacity = visible ? '1' : '0';
 }
 
 // ── Utility Helpers ────────────────────────────────────
@@ -160,7 +152,7 @@ function formatMoney(n) {
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 
 function showToast(msg) {
@@ -170,18 +162,32 @@ function showToast(msg) {
   setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
+// ── Button Loading State ───────────────────────────────
+function setButtonLoading(btn, loading, originalHTML = null) {
+  if (loading) {
+    btn._originalHTML = btn.innerHTML;
+    btn.innerHTML = '<span class="btn-spinner"></span> Saving…';
+    btn.classList.add('btn-loading');
+    btn.disabled = true;
+  } else {
+    btn.innerHTML = originalHTML || btn._originalHTML || btn.innerHTML;
+    btn.classList.remove('btn-loading');
+    btn.disabled = false;
+  }
+}
+
 // ── Confetti Burst ─────────────────────────────────────
 function launchConfetti() {
   const COLORS = [
-    '#FF6B6B','#FFD93D','#6BCB77','#4D96FF',
-    '#FF922B','#CC5DE8','#20C997','#F783AC',
-    '#74C0FC','#A9E34B'
+    '#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF',
+    '#FF922B', '#CC5DE8', '#20C997', '#F783AC',
+    '#74C0FC', '#A9E34B'
   ];
   const PARTICLE_COUNT = 120;
   const container = document.createElement('div');
   container.style.cssText = [
-    'position:fixed','inset:0','pointer-events:none',
-    'z-index:9999','overflow:hidden'
+    'position:fixed', 'inset:0', 'pointer-events:none',
+    'z-index:9999', 'overflow:hidden'
   ].join(';');
   document.body.appendChild(container);
 
@@ -289,7 +295,7 @@ function renderHome(filter = '') {
   const list = $('#homeList');
   const empty = $('#homeEmpty');
   const today = new Date().toISOString().split('T')[0];
-  
+
   let displayCustomers = Store.getCustomersForDate(today);
 
   if (filter) {
@@ -349,36 +355,87 @@ $('#homeSearchClear').addEventListener('click', () => {
 function openCustomerDetail(id) {
   const c = Store.getCustomerById(id);
   if (!c) return;
-  const hore = Store.getHoreTotal(id);
-  const danbe = Store.getDanbeTotal(id);
-  const total = hore + danbe;
-  const entries = Store.getEntriesForCustomer(id);
-  const latestEntry = entries.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
-  const latestDate = latestEntry ? formatDate(latestEntry.date) : '—';
-  
-  const horeCelis = entries.filter(e => e.type === 'hore').reduce((sum, e) => sum + Number(e.celis || 0), 0);
-  const danbeCelis = entries.filter(e => e.type === 'danbe').reduce((sum, e) => sum + Number(e.celis || 0), 0);
-  const totalCelis = horeCelis + danbeCelis;
+  const today = new Date().toISOString().split('T')[0];
+  const allEntries = Store.getEntriesForCustomer(id);
+  // Today's Data
+  const todayEntries = allEntries.filter(e => e.date === today);
+  const todayHore = todayEntries.filter(e => e.type === 'hore').reduce((sum, e) => sum + e.amount, 0);
+  const todayDanbe = todayEntries.filter(e => e.type === 'danbe').reduce((sum, e) => sum + e.amount, 0);
+  const todayTotal = todayHore + todayDanbe;
+  const todayCelis = todayEntries.reduce((sum, e) => sum + Number(e.celis || 0), 0);
 
   $('#detailName').textContent = c.name;
-  $('#detailHore').textContent = formatMoney(hore);
-  $('#detailDanbe').textContent = formatMoney(danbe);
-  $('#detailTotal').textContent = formatMoney(total);
-  $('#detailLacagta').textContent = formatMoney(total * 400);
-  $('#detailDate').textContent = latestDate;
-  $('#detailCelis').textContent = totalCelis;
+  
+  $('#detailDate').textContent = formatDate(today);
+  $('#detailHore').textContent = formatMoney(todayHore);
+  $('#detailDanbe').textContent = formatMoney(todayDanbe);
+  $('#detailTotal').textContent = formatMoney(todayTotal);
+  $('#detailCelis').textContent = todayCelis;
+  $('#detailLacagta').textContent = formatMoney(todayTotal * 400);
+
   $('#detailXaafada').textContent = c.xaafada;
   $('#detailTell').textContent = c.tell;
   $('#detailType').textContent = c.type || '—';
-  
+
   // Set current ID for buttons
   $('#detailEditBtn').onclick = () => {
     closeModal('customerDetailModal');
     openEditCustomer(id);
   };
 
+  $('#detailUpdateRecordBtn').onclick = () => {
+    closeModal('customerDetailModal');
+    openUpdateRecord(id, today, todayHore, todayDanbe, todayCelis);
+  };
+
   openModal('customerDetailModal');
 }
+
+function openUpdateRecord(id, date, hore, danbe, celis) {
+  $('#updateRecordCustomerId').value = id;
+  $('#updateRecordDate').value = date;
+  $('#updateHore').value = hore || '';
+  $('#updateDanbe').value = danbe || '';
+  $('#updateCelis').value = celis || '';
+  openModal('updateRecordModal');
+}
+
+$('#updateRecordClose').addEventListener('click', () => closeModal('updateRecordModal'));
+
+$('#updateRecordForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = $('#updateRecordCustomerId').value;
+  const date = $('#updateRecordDate').value;
+  const hore = parseFloat($('#updateHore').value) || 0;
+  const danbe = parseFloat($('#updateDanbe').value) || 0;
+  const celis = $('#updateCelis').value;
+
+  const btn = e.submitter || $('#updateRecordForm').querySelector('[type="submit"]');
+  setButtonLoading(btn, true);
+
+  // Remove existing entries for this customer on this date
+  await Store.deleteEntriesForCustomerOnDate(id, date);
+  
+  if (hore > 0 || danbe > 0 || celis !== '') {
+    if (hore > 0 && danbe > 0) {
+      await Store.addEntry(id, 'hore', hore, celis, date);
+      await Store.addEntry(id, 'danbe', danbe, '', date);
+    } else if (hore > 0) {
+      await Store.addEntry(id, 'hore', hore, celis, date);
+    } else if (danbe > 0) {
+      await Store.addEntry(id, 'danbe', danbe, celis, date);
+    } else {
+      await Store.addEntry(id, 'hore', 0, celis, date);
+    }
+  }
+
+  setButtonLoading(btn, false);
+  closeModal('updateRecordModal');
+  showToast('Record updated successfully!');
+  renderHome($('#homeSearch').value);
+  renderList();
+  renderData();
+});
 
 function openEditCustomer(id) {
   const c = Store.getCustomerById(id);
@@ -395,7 +452,7 @@ function openEditCustomer(id) {
 
 $('#editCustomerClose').addEventListener('click', () => closeModal('editCustomerModal'));
 
-$('#editCustomerForm').addEventListener('submit', e => {
+$('#editCustomerForm').addEventListener('submit', async e => {
   e.preventDefault();
   const id = $('#editCustomerId').value;
   const name = $('#editName').value.trim();
@@ -405,7 +462,11 @@ $('#editCustomerForm').addEventListener('submit', e => {
 
   if (!name || !xaafada || !tell || !type) return;
 
-  Store.updateCustomer(id, { name, xaafada, tell, type });
+  const btn = e.submitter || $('#editCustomerForm').querySelector('[type="submit"]');
+  setButtonLoading(btn, true);
+
+  await Store.updateCustomer(id, { name, xaafada, tell, type });
+  setButtonLoading(btn, false);
 
   closeModal('editCustomerModal');
   showToast(`Updated ${name} successfully!`);
@@ -462,7 +523,7 @@ function confirmDeleteCustomer(id) {
   const c = Store.getCustomerById(id);
   if (!c) return;
   $('#deleteConfirmName').textContent = c.name;
-  $('#deleteConfirmBtn').onclick = () => {
+  $('#deleteConfirmBtn').onclick = async () => {
     // Animate card out if present
     const cards = document.querySelectorAll(`.list-customer-card[data-id="${id}"]`);
     if (cards.length > 0) {
@@ -471,24 +532,16 @@ function confirmDeleteCustomer(id) {
         card.style.transform = 'translateX(110%)';
         card.style.opacity = '0';
       });
-      setTimeout(() => {
-        Store.deleteCustomer(id);
-        closeModal('deleteConfirmModal');
-        renderList();
-        renderHome($('#homeSearch').value);
-        renderData();
-        showToast(`${c.name} deleted.`);
-      }, 300);
-    } else {
-      Store.deleteCustomer(id);
-      closeModal('deleteConfirmModal');
-      renderList();
-      renderHome($('#homeSearch').value);
-      renderData();
-      showToast(`${c.name} deleted.`);
+      await new Promise(r => setTimeout(r, 300));
     }
+    await Store.deleteCustomer(id);
+    closeModal('deleteConfirmModal');
+    renderList();
+    renderHome($('#homeSearch').value);
+    renderData();
+    showToast(`${c.name} deleted.`);
   };
-  
+
   $('#deleteConfirmCancel').onclick = () => closeModal('deleteConfirmModal');
   $('#deleteConfirmClose').onclick = () => closeModal('deleteConfirmModal');
 
@@ -524,15 +577,18 @@ function openEntryForm(customerId, type) {
   openModal('entryFormModal');
 }
 
-$('#entryForm').addEventListener('submit', e => {
+$('#entryForm').addEventListener('submit', async e => {
   e.preventDefault();
-  Store.addEntry(
+  const btn = e.submitter || $('#entryForm').querySelector('[type="submit"]');
+  setButtonLoading(btn, true);
+  await Store.addEntry(
     $('#entryCustomerId').value,
     $('#entryType').value,
     $('#entryAmount').value,
     $('#entryCelis').value,
     $('#entryDate').value
   );
+  setButtonLoading(btn, false);
   closeModal('entryFormModal');
   showToast('Entry saved successfully!');
   renderList();
@@ -544,7 +600,7 @@ $('#entryFormClose').addEventListener('click', () => closeModal('entryFormModal'
 // ══════════════════════════════════════════════════════
 //   ADD SCREEN
 // ══════════════════════════════════════════════════════
-$('#addForm').addEventListener('submit', e => {
+$('#addForm').addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('#addName').value.trim();
   const xaafada = $('#addXaafada').value.trim();
@@ -553,7 +609,12 @@ $('#addForm').addEventListener('submit', e => {
 
   if (!name || !xaafada || !tell || !type) return;
 
-  Store.addCustomer(name, xaafada, tell, type);
+  const btn = $('#addSaveBtn');
+  setButtonLoading(btn, true);
+
+  const customer = await Store.addCustomer(name, xaafada, tell, type);
+  setButtonLoading(btn, false);
+  if (!customer) return;
 
   // Reset form
   $('#addName').value = '';
@@ -578,6 +639,13 @@ function renderData() {
   const empty = $('#dataEmpty');
   const dates = Store.getUniqueDates();
 
+  // Populate customer dropdown
+  const select = $('#reportCustomer');
+  if (select) {
+    select.innerHTML = '<option value="">All Customers (Period Summary)</option>' + 
+      Store.customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  }
+
   if (dates.length === 0) {
     list.innerHTML = '';
     empty.classList.remove('hidden');
@@ -601,32 +669,111 @@ function renderData() {
   });
 }
 
-function openDateDetail(date) {
-  const customersForDate = Store.getCustomersForDate(date);
-  $('#dateDetailTitle').textContent = formatDate(date);
+function openReportModal(title, reportData, isHistory = false) {
+  $('#dateDetailTitle').textContent = title;
 
-  if (customersForDate.length === 0) {
-    $('#dateDetailBody').innerHTML = '<p style="color:var(--text-tertiary);text-align:center;padding:40px 0">No records on this date.</p>';
+  if (reportData.length === 0) {
+    $('#dateDetailBody').innerHTML = '<p style="color:var(--text-tertiary);text-align:center;padding:40px 0">No records found.</p>';
   } else {
-    $('#dateDetailBody').innerHTML = customersForDate.map(c => {
-      const totalCelis = c.entries.reduce((sum, e) => sum + Number(e.celis || 0), 0);
-      return `
-        <div class="list-customer-card" style="box-shadow:none; cursor:default; align-items: flex-start;">
-          <div class="lc-avatar hore">${getInitials(c.name)}</div>
-          <div class="lc-info">
-            <div class="lc-name">${c.name}</div>
-          </div>
-          <div style="text-align:right">
-            <div class="lc-amount">${formatMoney(c.total)}</div>
-            <div class="lc-sub" style="font-size:12px; font-weight:600; margin-top:2px;">Celis: ${totalCelis}</div>
-          </div>
-        </div>
+    let html = `<div style="overflow-x: auto; margin: 0 -16px; padding: 0 16px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 14px; text-align: right; min-width: 500px;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border); color: var(--text-secondary);">
+            <th style="text-align: left; padding: 10px 4px;">${isHistory ? 'Date' : 'Customer'}</th>
+            <th style="padding: 10px 4px;">G/Hore</th>
+            <th style="padding: 10px 4px;">G/Danbe</th>
+            <th style="padding: 10px 4px;">Total</th>
+            <th style="padding: 10px 4px;">Celis</th>
+            <th style="padding: 10px 4px;">Lacagta</th>
+          </tr>
+        </thead>
+        <tbody>`;
+    
+    let sumHore = 0, sumDanbe = 0, sumTotal = 0, sumCelis = 0, sumLacagta = 0;
+
+    reportData.forEach(item => {
+      const hore = item.entries.filter(e => e.type === 'hore').reduce((s, e) => s + e.amount, 0);
+      const danbe = item.entries.filter(e => e.type === 'danbe').reduce((s, e) => s + e.amount, 0);
+      const totalCelis = item.entries.reduce((sum, e) => sum + Number(e.celis || 0), 0);
+      const totalAmount = hore + danbe;
+      const lacagta = totalAmount * 400;
+
+      sumHore += hore; sumDanbe += danbe; sumTotal += totalAmount; sumCelis += totalCelis; sumLacagta += lacagta;
+
+      const firstColText = isHistory ? formatDate(item.date) : item.name;
+
+      html += `
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="text-align: left; padding: 12px 4px; font-weight: 500;">${firstColText}</td>
+            <td style="padding: 12px 4px;">${formatMoney(hore)}</td>
+            <td style="padding: 12px 4px;">${formatMoney(danbe)}</td>
+            <td style="padding: 12px 4px; font-weight: 600; color: var(--primary);">${formatMoney(totalAmount)}</td>
+            <td style="padding: 12px 4px;">${totalCelis}</td>
+            <td style="padding: 12px 4px; font-weight: 600;">${formatMoney(lacagta)}</td>
+          </tr>
       `;
-    }).join('');
+    });
+
+    html += `
+        </tbody>
+        <tfoot>
+          <tr style="border-top: 2px solid var(--border); font-weight: bold; color: var(--text-primary);">
+            <td style="text-align: left; padding: 12px 4px;">GRAND TOTAL</td>
+            <td style="padding: 12px 4px;">${formatMoney(sumHore)}</td>
+            <td style="padding: 12px 4px;">${formatMoney(sumDanbe)}</td>
+            <td style="padding: 12px 4px; color: var(--primary);">${formatMoney(sumTotal)}</td>
+            <td style="padding: 12px 4px;">${sumCelis}</td>
+            <td style="padding: 12px 4px;">${formatMoney(sumLacagta)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>`;
+    $('#dateDetailBody').innerHTML = html;
   }
 
   openModal('dateDetailModal');
 }
+
+function openDateDetail(date) {
+  const customersForDate = Store.getCustomersForDate(date);
+  openReportModal(formatDate(date), customersForDate);
+}
+
+$('#generateReportBtn').addEventListener('click', () => {
+  const from = $('#reportFrom').value;
+  const to = $('#reportTo').value;
+  const customerId = $('#reportCustomer').value;
+
+  if (!from || !to) {
+    showToast('Please select both dates');
+    return;
+  }
+  if (from > to) {
+    showToast('Invalid date range');
+    return;
+  }
+  
+  if (customerId) {
+    const customer = Store.getCustomerById(customerId);
+    const entriesInPeriod = Store.entries.filter(e => e.customerId === customerId && e.date >= from && e.date <= to);
+    
+    // Group by Date
+    const dates = {};
+    entriesInPeriod.forEach(e => {
+      if (!dates[e.date]) dates[e.date] = [];
+      dates[e.date].push(e);
+    });
+    
+    const reportData = Object.keys(dates).sort((a,b) => new Date(a) - new Date(b)).map(d => {
+       return { date: d, entries: dates[d] };
+    });
+    
+    openReportModal(`${customer.name}`, reportData, true);
+  } else {
+    const customersData = Store.getCustomersForPeriod(from, to);
+    openReportModal(`Report: ${formatDate(from)} - ${formatDate(to)}`, customersData, false);
+  }
+});
 
 $('#dateDetailClose').addEventListener('click', () => closeModal('dateDetailModal'));
 $('#datePrintBtn').addEventListener('click', () => window.print());
@@ -678,6 +825,18 @@ document.addEventListener('keydown', e => {
 // ══════════════════════════════════════════════════════
 //   INITIAL RENDER
 // ══════════════════════════════════════════════════════
-renderHome();
-renderList();
-renderData();
+initStore();
+
+// ══════════════════════════════════════════════════════
+//   SPLASH SCREEN
+// ══════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  const splash = document.getElementById('splashScreen');
+  if (splash) {
+    // Wait 2.4s (all letter animations + dot bounces are visible), then fade out
+    setTimeout(() => {
+      splash.classList.add('hide');
+      setTimeout(() => splash.remove(), 700);
+    }, 2400);
+  }
+});
