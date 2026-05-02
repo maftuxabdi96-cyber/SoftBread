@@ -162,20 +162,6 @@ function showToast(msg) {
   setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
-// ── Button Loading State ───────────────────────────────
-function setButtonLoading(btn, loading, originalHTML = null) {
-  if (loading) {
-    btn._originalHTML = btn.innerHTML;
-    btn.innerHTML = '<span class="btn-spinner"></span> Saving…';
-    btn.classList.add('btn-loading');
-    btn.disabled = true;
-  } else {
-    btn.innerHTML = originalHTML || btn._originalHTML || btn.innerHTML;
-    btn.classList.remove('btn-loading');
-    btn.disabled = false;
-  }
-}
-
 // ── Confetti Burst ─────────────────────────────────────
 function launchConfetti() {
   const COLORS = [
@@ -242,16 +228,6 @@ function launchConfetti() {
     requestAnimationFrame(tick);
   }
 }
-
-// ── Status Bar Clock ───────────────────────────────────
-function updateClock() {
-  const now = new Date();
-  const h = now.getHours().toString().padStart(2, '0');
-  const m = now.getMinutes().toString().padStart(2, '0');
-  $('#statusTime').textContent = `${h}:${m}`;
-}
-updateClock();
-setInterval(updateClock, 10000);
 
 // ══════════════════════════════════════════════════════
 //   NAVIGATION
@@ -365,7 +341,7 @@ function openCustomerDetail(id) {
   const todayCelis = todayEntries.reduce((sum, e) => sum + Number(e.celis || 0), 0);
 
   $('#detailName').textContent = c.name;
-  
+
   $('#detailDate').textContent = formatDate(today);
   $('#detailHore').textContent = formatMoney(todayHore);
   $('#detailDanbe').textContent = formatMoney(todayDanbe);
@@ -410,12 +386,9 @@ $('#updateRecordForm').addEventListener('submit', async e => {
   const danbe = parseFloat($('#updateDanbe').value) || 0;
   const celis = $('#updateCelis').value;
 
-  const btn = e.submitter || $('#updateRecordForm').querySelector('[type="submit"]');
-  setButtonLoading(btn, true);
-
   // Remove existing entries for this customer on this date
   await Store.deleteEntriesForCustomerOnDate(id, date);
-  
+
   if (hore > 0 || danbe > 0 || celis !== '') {
     if (hore > 0 && danbe > 0) {
       await Store.addEntry(id, 'hore', hore, celis, date);
@@ -429,7 +402,6 @@ $('#updateRecordForm').addEventListener('submit', async e => {
     }
   }
 
-  setButtonLoading(btn, false);
   closeModal('updateRecordModal');
   showToast('Record updated successfully!');
   renderHome($('#homeSearch').value);
@@ -462,11 +434,7 @@ $('#editCustomerForm').addEventListener('submit', async e => {
 
   if (!name || !xaafada || !tell || !type) return;
 
-  const btn = e.submitter || $('#editCustomerForm').querySelector('[type="submit"]');
-  setButtonLoading(btn, true);
-
   await Store.updateCustomer(id, { name, xaafada, tell, type });
-  setButtonLoading(btn, false);
 
   closeModal('editCustomerModal');
   showToast(`Updated ${name} successfully!`);
@@ -579,8 +547,6 @@ function openEntryForm(customerId, type) {
 
 $('#entryForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const btn = e.submitter || $('#entryForm').querySelector('[type="submit"]');
-  setButtonLoading(btn, true);
   await Store.addEntry(
     $('#entryCustomerId').value,
     $('#entryType').value,
@@ -588,7 +554,6 @@ $('#entryForm').addEventListener('submit', async e => {
     $('#entryCelis').value,
     $('#entryDate').value
   );
-  setButtonLoading(btn, false);
   closeModal('entryFormModal');
   showToast('Entry saved successfully!');
   renderList();
@@ -609,11 +574,7 @@ $('#addForm').addEventListener('submit', async e => {
 
   if (!name || !xaafada || !tell || !type) return;
 
-  const btn = $('#addSaveBtn');
-  setButtonLoading(btn, true);
-
   const customer = await Store.addCustomer(name, xaafada, tell, type);
-  setButtonLoading(btn, false);
   if (!customer) return;
 
   // Reset form
@@ -642,7 +603,7 @@ function renderData() {
   // Populate customer dropdown
   const select = $('#reportCustomer');
   if (select) {
-    select.innerHTML = '<option value="">All Customers (Period Summary)</option>' + 
+    select.innerHTML = '<option value="">All Customers (Period Summary)</option>' +
       Store.customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
   }
 
@@ -688,7 +649,7 @@ function openReportModal(title, reportData, isHistory = false) {
           </tr>
         </thead>
         <tbody>`;
-    
+
     let sumHore = 0, sumDanbe = 0, sumTotal = 0, sumCelis = 0, sumLacagta = 0;
 
     reportData.forEach(item => {
@@ -752,22 +713,22 @@ $('#generateReportBtn').addEventListener('click', () => {
     showToast('Invalid date range');
     return;
   }
-  
+
   if (customerId) {
     const customer = Store.getCustomerById(customerId);
     const entriesInPeriod = Store.entries.filter(e => e.customerId === customerId && e.date >= from && e.date <= to);
-    
+
     // Group by Date
     const dates = {};
     entriesInPeriod.forEach(e => {
       if (!dates[e.date]) dates[e.date] = [];
       dates[e.date].push(e);
     });
-    
-    const reportData = Object.keys(dates).sort((a,b) => new Date(a) - new Date(b)).map(d => {
-       return { date: d, entries: dates[d] };
+
+    const reportData = Object.keys(dates).sort((a, b) => new Date(a) - new Date(b)).map(d => {
+      return { date: d, entries: dates[d] };
     });
-    
+
     openReportModal(`${customer.name}`, reportData, true);
   } else {
     const customersData = Store.getCustomersForPeriod(from, to);

@@ -40,7 +40,7 @@
 
   /* Layout */
   --nav-height: 68px;
-  --status-height: 28px;
+  --status-height: 0px;
   --header-height: 56px;
   --radius-sm: 10px;
   --radius-md: 14px;
