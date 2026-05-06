@@ -82,21 +82,72 @@
     <!-- ========== LIST SCREEN ========== -->
     <section class="screen" id="screenList">
       <header class="screen-header">
-        <h1 class="screen-title">Records</h1>
+        <div>
+          <h1 class="screen-title">Galin</h1>
+          <p class="screen-subtitle">SELECT WORKING PERIOD</p>
+        </div>
       </header>
       <div class="screen-content">
-        <div class="segment-tabs">
-          <button class="seg-tab active" data-seg="hore">Galin Hore</button>
-          <button class="seg-tab" data-seg="danbe">Galin Danbe</button>
+
+        <!-- Galin Hore Shift Card -->
+        <div class="shift-card shift-hore" id="shiftCardHore">
+          <div class="shift-icon-wrap shift-icon-hore">
+            <span class="material-icons-round">wb_sunny</span>
+          </div>
+          <div class="shift-info">
+            <div class="shift-label">MORNING</div>
+            <div class="shift-name">Galin Hore</div>
+            <div class="shift-time">
+              <span class="material-icons-round">calendar_today</span>
+              08:00 AM – 12:00 PM
+            </div>
+          </div>
+          <div class="shift-total-wrap">
+            <div class="shift-total-label">CUSTOMERS</div>
+            <div class="shift-total-value" id="horeCustomerCount">0</div>
+          </div>
         </div>
-        <div class="segment-panel active" id="panelHore">
-          <!-- Cards injected -->
+
+        <!-- Galin Danbe Shift Card -->
+        <div class="shift-card shift-danbe" id="shiftCardDanbe">
+          <div class="shift-icon-wrap shift-icon-danbe">
+            <span class="material-icons-round">nights_stay</span>
+          </div>
+          <div class="shift-info">
+            <div class="shift-label">AFTERNOON</div>
+            <div class="shift-name">Galin Danbe</div>
+            <div class="shift-time">
+              <span class="material-icons-round">calendar_today</span>
+              01:00 PM – 05:00 PM
+            </div>
+          </div>
+          <div class="shift-total-wrap">
+            <div class="shift-total-label">CUSTOMERS</div>
+            <div class="shift-total-value" id="danbeCustomerCount">0</div>
+          </div>
         </div>
-        <div class="segment-panel" id="panelDanbe">
-          <!-- Cards injected -->
+
+        <!-- Customer list panels (shown after tapping a shift card) -->
+        <div id="panelHore" class="shift-panel hidden">
+          <div class="search-bar panel-search-bar">
+            <span class="material-icons-round search-icon">search</span>
+            <input type="text" placeholder="Search morning shift..." id="searchHore" autocomplete="off" />
+            <span class="material-icons-round search-clear hidden" id="searchHoreClear">close</span>
+          </div>
+          <div id="listHore"></div>
         </div>
+        <div id="panelDanbe" class="shift-panel hidden">
+          <div class="search-bar panel-search-bar">
+            <span class="material-icons-round search-icon">search</span>
+            <input type="text" placeholder="Search afternoon shift..." id="searchDanbe" autocomplete="off" />
+            <span class="material-icons-round search-clear hidden" id="searchDanbeClear">close</span>
+          </div>
+          <div id="listDanbe"></div>
+        </div>
+
       </div>
     </section>
+
 
     <!-- ========== ADD SCREEN ========== -->
     <section class="screen" id="screenAdd">

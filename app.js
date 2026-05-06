@@ -452,24 +452,38 @@ $('#detailClose').addEventListener('click', () => closeModal('customerDetailModa
 function renderList() {
   renderListPanel('hore');
   renderListPanel('danbe');
+  // Update customer counts on shift cards
+  const count = Store.customers.length;
+  const horeEl = $('#horeCustomerCount');
+  const danbeEl = $('#danbeCustomerCount');
+  if (horeEl) horeEl.textContent = count;
+  if (danbeEl) danbeEl.textContent = count;
 }
 
-function renderListPanel(type) {
-  const panel = $(`#panel${type === 'hore' ? 'Hore' : 'Danbe'}`);
-  const customers = Store.customers;
+function renderListPanel(type, filter = '') {
+  const listContainer = $(`#list${type === 'hore' ? 'Hore' : 'Danbe'}`);
+  let customers = Store.customers;
+
+  if (filter) {
+    customers = customers.filter(c =>
+      c.name.toLowerCase().includes(filter.toLowerCase()) || 
+      c.xaafada.toLowerCase().includes(filter.toLowerCase())
+    );
+  }
 
   if (customers.length === 0) {
-    panel.innerHTML = `
+    listContainer.innerHTML = `
       <div class="empty-state">
         <span class="material-icons-round empty-icon">group</span>
-        <p>No customers available</p>
+        <p>${filter ? 'No matches found' : 'No customers available'}</p>
       </div>
     `;
     return;
   }
 
-  panel.innerHTML = customers.map((c, i) => `
+  listContainer.innerHTML = customers.map((c, i) => `
     <div class="list-customer-card" data-id="${c.id}" data-type="${type}" style="animation-delay:${i * 40}ms">
+      <div class="lc-number">${i + 1}</div>
       <div class="lc-avatar ${type}">${getInitials(c.name)}</div>
       <div class="lc-info">
         <div class="lc-name">${c.name}</div>
@@ -478,8 +492,7 @@ function renderListPanel(type) {
     </div>
   `).join('');
 
-  panel.querySelectorAll('.list-customer-card').forEach(card => {
-    // Row tap → open entry form
+  listContainer.querySelectorAll('.list-customer-card').forEach(card => {
     card.addEventListener('click', e => {
       openEntryForm(card.dataset.id, card.dataset.type);
     });
@@ -516,15 +529,58 @@ function confirmDeleteCustomer(id) {
   openModal('deleteConfirmModal');
 }
 
-// Segment tab switching
-$$('.seg-tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    $$('.seg-tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    $$('.segment-panel').forEach(p => p.classList.remove('active'));
-    $(`#panel${tab.dataset.seg === 'hore' ? 'Hore' : 'Danbe'}`).classList.add('active');
+// ── Shift Card Toggle ──────────────────────────────────
+function setupShiftCards() {
+  const cardHore = $('#shiftCardHore');
+  const cardDanbe = $('#shiftCardDanbe');
+  const panelHore = $('#panelHore');
+  const panelDanbe = $('#panelDanbe');
+  if (!cardHore || !cardDanbe) return;
+
+  cardHore.addEventListener('click', () => {
+    const isOpen = !panelHore.classList.contains('hidden');
+    panelHore.classList.toggle('hidden', isOpen);
+    panelDanbe.classList.add('hidden');
+    cardHore.classList.toggle('shift-card-active', !isOpen);
+    cardDanbe.classList.remove('shift-card-active');
   });
-});
+
+  cardDanbe.addEventListener('click', () => {
+    const isOpen = !panelDanbe.classList.contains('hidden');
+    panelDanbe.classList.toggle('hidden', isOpen);
+    panelHore.classList.add('hidden');
+    cardDanbe.classList.toggle('shift-card-active', !isOpen);
+    cardHore.classList.remove('shift-card-active');
+  });
+}
+setupShiftCards();
+
+// ── Shift Panel Search ─────────────────────────────────
+if ($('#searchHore')) {
+  $('#searchHore').addEventListener('input', e => {
+    const val = e.target.value;
+    $('#searchHoreClear').classList.toggle('hidden', !val);
+    renderListPanel('hore', val);
+  });
+  $('#searchHoreClear').addEventListener('click', () => {
+    $('#searchHore').value = '';
+    $('#searchHoreClear').classList.add('hidden');
+    renderListPanel('hore');
+  });
+}
+
+if ($('#searchDanbe')) {
+  $('#searchDanbe').addEventListener('input', e => {
+    const val = e.target.value;
+    $('#searchDanbeClear').classList.toggle('hidden', !val);
+    renderListPanel('danbe', val);
+  });
+  $('#searchDanbeClear').addEventListener('click', () => {
+    $('#searchDanbe').value = '';
+    $('#searchDanbeClear').classList.add('hidden');
+    renderListPanel('danbe');
+  });
+}
 
 // ── Entry Form Modal ───────────────────────────────────
 function openEntryForm(customerId, type) {
@@ -545,8 +601,16 @@ function openEntryForm(customerId, type) {
   openModal('entryFormModal');
 }
 
+let isSubmitting = false;
+
 $('#entryForm').addEventListener('submit', async e => {
   e.preventDefault();
+  if (isSubmitting) return;
+  isSubmitting = true;
+
+  const btn = $('#entryForm').querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+
   await Store.addEntry(
     $('#entryCustomerId').value,
     $('#entryType').value,
@@ -554,13 +618,22 @@ $('#entryForm').addEventListener('submit', async e => {
     $('#entryCelis').value,
     $('#entryDate').value
   );
+
+  isSubmitting = false;
+  if (btn) btn.disabled = false;
+
   closeModal('entryFormModal');
   showToast('Entry saved successfully!');
   renderList();
   renderHome($('#homeSearch').value);
 });
 
-$('#entryFormClose').addEventListener('click', () => closeModal('entryFormModal'));
+$('#entryFormClose').addEventListener('click', () => {
+  isSubmitting = false;
+  const btn = $('#entryForm').querySelector('button[type="submit"]');
+  if (btn) btn.disabled = false;
+  closeModal('entryFormModal');
+});
 
 // ══════════════════════════════════════════════════════
 //   ADD SCREEN
